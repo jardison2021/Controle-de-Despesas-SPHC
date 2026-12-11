@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>São Paulo Tintas Home Center | Controle Financeiro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <!-- Notificações Flutuantes (Toasts) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal de Confirmação Personalizado -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-md w-full p-6">
+            <h3 id="confirm-title" class="text-lg font-semibold text-slate-900 mb-2">Confirmar Ação</h3>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6">Tem certeza que deseja prosseguir?</p>
+            <div class="flex justify-end gap-3">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 text-white hover:bg-rose-700">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cabeçalho e Menu de Navegação entre Páginas -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!--<div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="paint-roller" class="w-5 h-5"></i>
+                </div>
+                -->
+                <div>
+                    <img src="img/logo.png" alt="Logo São Paulo Tintas Home Center" class="w-24 h-auto mb-0.5">
+                    <h1 class="text-lg font-bold text-slate-900">São Paulo Tintas Home Center</h1>
+                    <p class="text-xs text-slate-500">Controle Financeiro, Impostos & Encargos</p>
+                </div>
+            </div>
+
+            <nav class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+                <button type="button" onclick="navigateTo('dashboard')" id="nav-dashboard"
+                    class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>1. Dashboard</span>
+                </button>
+                <button type="button" onclick="navigateTo('novo')" id="nav-novo"
+                    class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>2. Novo Lançamento</span>
+                </button>
+                <button type="button" onclick="navigateTo('extrato')" id="nav-extrato"
+                    class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                    <i data-lucide="list-filter" class="w-4 h-4"></i>
+                    <span>3. Extrato</span>
+                </button>
+                <button type="button" onclick="navigateTo('categorias')" id="nav-categorias"
+                    class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                    <i data-lucide="tags" class="w-4 h-4"></i>
+                    <span>4. Categorias & Backup</span>
+                </button>
+                <button type="button" onclick="navigateTo('folha')" id="nav-folha"
+                    class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>5. Folha & Encargos</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- PÁGINA 1: DASHBOARD -->
+    <section id="page-dashboard" class="page-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Painel de Controle Financeiro</h2>
+                <p class="text-xs text-slate-600">Visão consolidada de faturamento, despesas fixas vs. variáveis, impostos, folha e provisão de rescisão.</p>
+            </div>
+            <button type="button" onclick="navigateTo('novo')" class="self-start sm:self-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Lançar Despesa / Receita</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <span class="text-xs font-medium text-slate-500">Faturamento / Receitas</span>
+                <div id="card-income" class="text-2xl font-bold text-emerald-600 mt-2">R$ 0,00</div>
+                <p class="text-xs text-slate-400 mt-1">Total de vendas e entradas</p>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <span class="text-xs font-medium text-slate-500">Despesas Fixas</span>
+                <div id="card-fixed-expense" class="text-2xl font-bold text-indigo-600 mt-2">R$ 0,00</div>
+                <p id="card-fixed-pct" class="text-xs text-slate-400 mt-1">0% do total de despesas</p>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <span class="text-xs font-medium text-slate-500">Despesas Variáveis</span>
+                <div id="card-variable-expense" class="text-2xl font-bold text-amber-600 mt-2">R$ 0,00</div>
+                <p id="card-variable-pct" class="text-xs text-slate-400 mt-1">0% do total de despesas</p>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <span class="text-xs font-medium text-slate-500">Resultado / Saldo</span>
+                <div id="card-balance" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</div>
+                <p id="card-total-expense-sub" class="text-xs text-rose-600 font-medium mt-1">Total despesas: R$ 0,00</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Impostos Pagos</span>
+                    <div id="card-taxes" class="text-xl font-bold text-slate-900 mt-1">R$ 0,00</div>
+                    <p class="text-xs text-slate-500 mt-0.5">DAS, ICMS, ISS e tributos</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="landmark" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Folha de Pagamento</span>
+                    <div id="card-payroll" class="text-xl font-bold text-slate-900 mt-1">R$ 0,00</div>
+                    <p class="text-xs text-slate-500 mt-0.5">Salários, comissões, FGTS/INSS</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Provisão de Rescisão</span>
+                    <div id="card-severance" class="text-xl font-bold text-purple-700 mt-1">R$ 0,00</div>
+                    <p class="text-xs text-slate-500 mt-0.5">Reserva p/ futuros encargos</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">Despesas por Categoria</h3>
+                <p class="text-xs text-slate-400 mb-4">Proporção de gastos da loja</p>
+                <div class="relative h-64">
+                    <canvas id="categoryChart"></canvas>
+                    <div id="empty-category-chart" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                        Nenhuma despesa cadastrada ainda.
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">Evolução Mensal</h3>
+                <p class="text-xs text-slate-400 mb-4">Comparativo de Receitas vs. Despesas</p>
+                <div class="relative h-64">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PÁGINA 2: NOVO LANÇAMENTO / EDIÇÃO -->
+    <section id="page-novo" class="page-view hidden max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4">
+            <h2 id="form-title" class="text-base font-bold text-slate-900">Novo Lançamento Financeiro</h2>
+            <p class="text-xs text-slate-600">Registre vendas, pagamentos de impostos, folha, provisão de rescisão ou compras de fornecedores.</p>
+        </div>
+
+        <form id="transaction-form" class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+            <input type="hidden" id="tx-id">
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-2">1. Tipo de Movimentação</label>
+                <div class="grid grid-cols-2 gap-3 p-1.5 bg-slate-100 rounded-xl">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tx-type" value="despesa" class="peer sr-only" checked onchange="handleTypeChange()">
+                        <div class="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-rose-600 peer-checked:shadow-sm">
+                            <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+                            <span>Despesa (Saída)</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tx-type" value="receita" class="peer sr-only" onchange="handleTypeChange()">
+                        <div class="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-600 peer-checked:shadow-sm">
+                            <i data-lucide="arrow-up-circle" class="w-4 h-4"></i>
+                            <span>Receita (Entrada)</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="tx-category" class="block text-xs font-semibold text-slate-700">2. Categoria *</label>
+                        <button type="button" onclick="navigateTo('categorias')" class="text-xs font-medium text-indigo-600 hover:underline">+ Gerenciar</button>
+                    </div>
+                    <select id="tx-category" required onchange="handleCategorySelectionChange()"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                    </select>
+                </div>
+
+                <div id="nature-selector-wrapper">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">3. Classificação do Custo *</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-nature" value="fixa" class="peer sr-only" checked>
+                            <div class="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-indigo-600 peer-checked:shadow-sm">
+                                <span>Fixa</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-nature" value="variavel" class="peer sr-only">
+                            <div class="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-amber-600 peer-checked:shadow-sm">
+                                <span>Variável</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label for="tx-desc" class="block text-xs font-semibold text-slate-700 mb-1.5">4. Descrição do Lançamento *</label>
+                <input type="text" id="tx-desc" required placeholder="Ex: Guia DAS, Folha Vendedores, Reserva Rescisão..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label for="tx-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">5. Valor (R$) *</label>
+                    <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                </div>
+
+                <div>
+                    <label for="tx-date" class="block text-xs font-semibold text-slate-700 mb-1.5">6. Data *</label>
+                    <input type="date" id="tx-date" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                </div>
+
+                <div>
+                    <label for="tx-payment" class="block text-xs font-semibold text-slate-700 mb-1.5">7. Pagamento *</label>
+                    <select id="tx-payment" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <option value="Pix">Pix</option>
+                        <option value="Boleto Bancário">Boleto Bancário</option>
+                        <option value="Transferência / TED">Transferência / TED</option>
+                        <option value="Cartão Corporativo">Cartão Corporativo</option>
+                        <option value="Débito">Débito</option>
+                        <option value="Dinheiro / Caixa">Dinheiro / Caixa</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-2">
+                <button type="submit" id="submit-btn"
+                    class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span id="submit-btn-text">Salvar Lançamento</span>
+                </button>
+                <button type="button" id="cancel-edit-btn" onclick="cancelEdit()" class="hidden px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium">
+                    Cancelar Edição
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- PÁGINA 3: EXTRATO E FILTROS -->
+    <section id="page-extrato" class="page-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <div class="bg-slate-100 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Extrato de Movimentações</h2>
+                <p id="tx-count-label" class="text-xs text-slate-600">Mostrando 0 lançamentos</p>
+            </div>
+            <button type="button" onclick="clearFilters()" class="self-start sm:self-auto px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50">
+                Limpar Filtros
+            </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input type="text" id="filter-search" oninput="renderExtratoTable()" placeholder="Buscar descrição..."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+
+            <select id="filter-month" onchange="renderExtratoTable()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="all">Todos os meses</option>
+            </select>
+
+            <select id="filter-type" onchange="renderExtratoTable()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="all">Todos os tipos</option>
+                <option value="receita">Receitas / Vendas</option>
+                <option value="despesa">Todas as Despesas</option>
+                <option value="fixa">Apenas Despesas Fixas</option>
+                <option value="variavel">Apenas Despesas Variáveis</option>
+            </select>
+
+            <select id="filter-category" onchange="renderExtratoTable()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="all">Todas as categorias</option>
+            </select>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                            <th class="py-3.5 px-5">Data</th>
+                            <th class="py-3.5 px-5">Descrição</th>
+                            <th class="py-3.5 px-5">Categoria</th>
+                            <th class="py-3.5 px-5">Natureza</th>
+                            <th class="py-3.5 px-5">Pagamento</th>
+                            <th class="py-3.5 px-5 text-right">Valor</th>
+                            <th class="py-3.5 px-5 text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="hidden py-12 text-center text-sm text-slate-500">
+                Nenhuma movimentação encontrada para os filtros selecionados.
+            </div>
+        </div>
+    </section>
+
+    <!-- PÁGINA 4: CATEGORIAS E BACKUP -->
+    <section id="page-categorias" class="page-view hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <div class="bg-amber-50/70 border border-amber-100 rounded-2xl p-4">
+            <h2 class="text-base font-bold text-slate-900">Configurações: Categorias e Backup</h2>
+            <p class="text-xs text-slate-600">Personalize suas categorias de despesas e exporte seus dados para Excel (.CSV).</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <div class="md:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-900">Categorias da Loja</h3>
+                
+                <form onsubmit="addCategory(event)" class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="new-cat-name" required placeholder="Nome da nova categoria..."
+                        class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                    <select id="new-cat-nature" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                        <option value="fixa">Padrão: Fixa</option>
+                        <option value="variavel">Padrão: Variável</option>
+                    </select>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+                        Adicionar
+                    </button>
+                </form>
+
+                <div id="categories-list" class="divide-y divide-slate-100 border border-slate-100 rounded-xl max-h-80 overflow-y-auto"></div>
+            </div>
+
+            <div class="md:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4 h-fit">
+                <h3 class="text-sm font-bold text-slate-900">Segurança e Planilhas</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Os dados ficam salvos automaticamente no seu navegador. Faça backups periódicos em CSV.
+                </p>
+
+                <div class="space-y-2.5 pt-2">
+                    <button type="button" onclick="exportCSV()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Baixar Planilha Excel (.CSV)</span>
+                    </button>
+
+                    <label class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>Restaurar de um Arquivo (.CSV)</span>
+                        <input type="file" id="csv-import-input" accept=".csv" class="hidden" onchange="importCSV(event)">
+                    </label>
+
+                    <hr class="border-slate-100 my-2">
+
+                    <button type="button" onclick="requestResetData()" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold flex items-center justify-center gap-2">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Apagar Todos os Lançamentos</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PÁGINA 5: FOLHA DE PAGAMENTO E ENCARGOS TRABALHISTAS -->
+    <section id="page-folha" class="page-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Folha de Pagamento & Encargos Trabalhistas</h2>
+                <p class="text-xs text-slate-600">Controle detalhado de Salários, FGTS, INSS e Despesas / Provisões com Rescisão da equipe.</p>
+            </div>
+            <span class="self-start sm:self-auto px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
+                Integrado ao Dashboard
+            </span>
+        </div>
+
+        <!-- Cards Específicos de Pessoal -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500">Salários & Comissões</span>
+                    <i data-lucide="banknote" class="w-4 h-4 text-blue-600"></i>
+                </div>
+                <div id="folha-card-salarios" class="text-2xl font-bold text-blue-600 mt-2">R$ 0,00</div>
+                <p class="text-xs text-slate-400 mt-1">Remuneração líquida e adiantamentos</p>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500">FGTS Pago</span>
+                    <i data-lucide="building-2" class="w-4 h-4 text-cyan-600"></i>
+                </div>
+                <div id="folha-card-fgts" class="text-2xl font-bold text-cyan-600 mt-2">R$ 0,00</div>
+                <p class="text-xs text-slate-400 mt-1">Guias mensais GRF / FGTS Digital</p>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500">INSS / Previdência</span>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
+                </div>
+                <div id="folha-card-inss" class="text-2xl font-bold text-indigo-600 mt-2">R$ 0,00</div>
+                <p class="text-xs text-slate-400 mt-1">DARF Previdenciário e encargos</p>
+            </div>
+
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500">Rescisão & Provisões</span>
+                    <i data-lucide="user-x" class="w-4 h-4 text-purple-600"></i>
+                </div>
+                <div id="folha-card-rescisao" class="text-2xl font-bold text-purple-700 mt-2">R$ 0,00</div>
+                <p class="text-xs text-slate-400 mt-1">TRCT, multa 40% e reservas futuras</p>
+            </div>
+        </div>
+
+        <!-- Seção de Cadastro de Funcionários e Importação de Contracheque PDF -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Cadastro de Funcionários da Loja -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">1. Cadastro de Funcionários</h3>
+                        <p class="text-xs text-slate-500">Cadastre a equipe para vincular contracheques e encargos</p>
+                    </div>
+                    <span id="emp-count-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">0 ativos</span>
+                </div>
+
+                <form id="employee-form" onsubmit="handleEmployeeSubmit(event)" class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
+                            <input type="text" id="emp-name" required placeholder="Ex: Carlos Eduardo Silva"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Função / Cargo *</label>
+                            <input type="text" id="emp-role" required placeholder="Ex: Colorista / Vendedor"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Salário Base (R$) *</label>
+                            <input type="number" id="emp-salary" step="0.01" min="0" required placeholder="2200,00"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">CPF / Matrícula</label>
+                            <input type="text" id="emp-doc" placeholder="000.000.000-00"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Admissão</label>
+                            <input type="date" id="emp-admission"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>Cadastrar Funcionário</span>
+                    </button>
+                </form>
+
+                <!-- Lista de Funcionários Cadastrados -->
+                <div id="employees-list" class="divide-y divide-slate-100 border border-slate-100 rounded-xl max-h-64 overflow-y-auto"></div>
+            </div>
+
+            <!-- Leitor Inteligente de Contracheque em PDF -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">2. Importar Contracheque (PDF) e Extrair Dados</h3>
+                        <p class="text-xs text-slate-500">Envie o PDF do holerite, marque o que deseja importar e lance para o funcionário.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-semibold">Leitura Automática PDF</span>
+                </div>
+
+                <!-- Área de Upload do PDF -->
+                <label id="pdf-dropzone" class="flex flex-col items-center justify-center border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/30 rounded-xl p-5 cursor-pointer transition-colors">
+                    <i data-lucide="file-text" class="w-7 h-7 text-indigo-600 mb-1.5"></i>
+                    <span id="pdf-file-label" class="text-xs font-semibold text-slate-800">Clique para selecionar o Contracheque em PDF</span>
+                    <span class="text-[11px] text-slate-500 mt-0.5">O sistema identifica automaticamente Salário, Comissões/Extras, FGTS, INSS e Rescisão</span>
+                    <input type="file" id="payslip-pdf-input" accept="application/pdf" class="hidden" onchange="handlePayslipPDFUpload(event)">
+                </label>
+
+                <!-- Formulário de Conferência e Seleção do que Importar do PDF -->
+                <form id="payslip-import-form" onsubmit="confirmPayslipImport(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Funcionário *</label>
+                            <select id="pdf-employee-select" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mês / Competência *</label>
+                            <input type="month" id="pdf-competence" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Data do Pagamento *</label>
+                            <input type="date" id="pdf-pay-date" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                    </div>
+
+                    <!-- Checkboxes determinando o que será importado do PDF -->
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-2.5">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-slate-700">Selecione as verbas do contracheque que deseja adicionar ao sistema:</span>
+                            <button type="button" onclick="toggleExtractedRawText()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Ver texto lido do PDF</button>
+                        </div>
+
+                        <div id="pdf-raw-text-box" class="hidden">
+                            <textarea id="pdf-raw-text" rows="4" readonly class="w-full p-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-mono text-slate-600" placeholder="O texto extraído do PDF aparecerá aqui..."></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <!-- Item 1: Salário Base / Líquido -->
+                            <label class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="chk-pdf-salario" checked class="rounded text-indigo-600">
+                                    <div>
+                                        <span class="block text-xs font-semibold text-slate-800">Salário / Vencimentos</span>
+                                        <span class="text-[10px] text-slate-400">Despesa Fixa</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="val-pdf-salario" step="0.01" min="0" placeholder="0,00"
+                                    class="w-24 px-2 py-1 rounded border border-slate-200 text-xs text-right font-semibold text-blue-700">
+                            </label>
+
+                            <!-- Item 2: Comissões / Horas Extras -->
+                            <label class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="chk-pdf-extras" checked class="rounded text-indigo-600">
+                                    <div>
+                                        <span class="block text-xs font-semibold text-slate-800">Comissões / Extras</span>
+                                        <span class="text-[10px] text-slate-400">Despesa Variável</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="val-pdf-extras" step="0.01" min="0" placeholder="0,00"
+                                    class="w-24 px-2 py-1 rounded border border-slate-200 text-xs text-right font-semibold text-amber-700">
+                            </label>
+
+                            <!-- Item 3: FGTS -->
+                            <label class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="chk-pdf-fgts" checked class="rounded text-indigo-600">
+                                    <div>
+                                        <span class="block text-xs font-semibold text-slate-800">FGTS (8%)</span>
+                                        <span class="text-[10px] text-slate-400">Encargo Folha</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="val-pdf-fgts" step="0.01" min="0" placeholder="0,00"
+                                    class="w-24 px-2 py-1 rounded border border-slate-200 text-xs text-right font-semibold text-cyan-700">
+                            </label>
+
+                            <!-- Item 4: INSS -->
+                            <label class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="chk-pdf-inss" checked class="rounded text-indigo-600">
+                                    <div>
+                                        <span class="block text-xs font-semibold text-slate-800">INSS / Previdência</span>
+                                        <span class="text-[10px] text-slate-400">Encargo Folha</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="val-pdf-inss" step="0.01" min="0" placeholder="0,00"
+                                    class="w-24 px-2 py-1 rounded border border-slate-200 text-xs text-right font-semibold text-indigo-700">
+                            </label>
+
+                            <!-- Item 5: Rescisão / Provisão -->
+                            <label class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 cursor-pointer sm:col-span-2">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="chk-pdf-rescisao" class="rounded text-indigo-600">
+                                    <div>
+                                        <span class="block text-xs font-semibold text-slate-800">Verbas Rescisórias / Provisão Futuros Encargos</span>
+                                        <span class="text-[10px] text-slate-400">TRCT, Férias/13º Proporcional ou Reserva</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="val-pdf-rescisao" step="0.01" min="0" placeholder="0,00"
+                                    class="w-28 px-2 py-1 rounded border border-slate-200 text-xs text-right font-semibold text-purple-700">
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Adicionar Verbas Selecionadas ao Sistema</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Formulário Rápido de Folha e Encargos -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm h-fit">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">3. Lançamento Avulso de Folha / Encargo</h3>
+                <p class="text-xs text-slate-500 mb-4">Para lançar manualmente sem PDF, vinculando ou não a um funcionário.</p>
+
+                <form id="folha-form" onsubmit="handleFolhaSubmit(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="folha-employee" class="block text-xs font-semibold text-slate-700 mb-1.5">Funcionário</label>
+                            <select id="folha-employee"
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <option value="">Geral / Equipe Loja</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="folha-subtype" class="block text-xs font-semibold text-slate-700 mb-1.5">Tipo de Encargo *</label>
+                            <select id="folha-subtype" required
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <option value="Salários">Salários / Comissões</option>
+                                <option value="FGTS">FGTS (Guia Mensal)</option>
+                                <option value="INSS">INSS (Guia Previdenciária)</option>
+                                <option value="Rescisão">Rescisão / Provisão</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="folha-desc" class="block text-xs font-semibold text-slate-700 mb-1.5">Descrição ou Referência *</label>
+                        <input type="text" id="folha-desc" required placeholder="Ex: Adiantamento Quinzenal, Guia FGTS..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="folha-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Valor (R$) *</label>
+                            <input type="number" id="folha-amount" step="0.01" min="0.01" required placeholder="0,00"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+
+                        <div>
+                            <label for="folha-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Data *</label>
+                            <input type="date" id="folha-date" required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="folha-nature" class="block text-xs font-semibold text-slate-700 mb-1.5">Classificação *</label>
+                            <select id="folha-nature"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <option value="fixa">Despesa Fixa</option>
+                                <option value="variavel">Despesa Variável</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="folha-payment" class="block text-xs font-semibold text-slate-700 mb-1.5">Pagamento *</label>
+                            <select id="folha-payment"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <option value="Transferência / TED">Transferência / TED</option>
+                                <option value="Pix">Pix</option>
+                                <option value="Boleto Bancário">Boleto Bancário</option>
+                                <option value="Dinheiro / Caixa">Dinheiro / Caixa</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Registrar na Folha & Encargos</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tabela Detalhada de Folha e Encargos -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Histórico por Funcionário & Encargos</h3>
+                        <p id="folha-total-label" class="text-xs text-slate-500">Total acumulado: R$ 0,00</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <select id="folha-filter-employee" onchange="renderFolhaPage()"
+                            class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 text-slate-700">
+                            <option value="all">Todos os funcionários</option>
+                        </select>
+                        <select id="folha-filter-subtype" onchange="renderFolhaPage()"
+                            class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 text-slate-700">
+                            <option value="all">Todos os encargos</option>
+                            <option value="Salários">Apenas Salários</option>
+                            <option value="FGTS">Apenas FGTS</option>
+                            <option value="INSS">Apenas INSS</option>
+                            <option value="Rescisão">Apenas Rescisão</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                                <th class="py-3 px-4">Data</th>
+                                <th class="py-3 px-4">Funcionário</th>
+                                <th class="py-3 px-4">Rubrica</th>
+                                <th class="py-3 px-4">Descrição</th>
+                                <th class="py-3 px-4 text-right">Valor</th>
+                                <th class="py-3 px-4 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="folha-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div id="folha-empty-state" class="hidden py-12 text-center text-xs text-slate-500">
+                    Nenhum lançamento de folha ou encargo encontrado.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        (function() {
+            const STORAGE_KEY = 'sp_tintas_transactions_v2';
+            const CATEGORIES_STORAGE_KEY = 'sp_tintas_categories_v2';
+            const EMPLOYEES_STORAGE_KEY = 'sp_tintas_employees_v1';
+
+            let transactions = [];
+            let categories = [];
+            let employees = [];
+            let categoryChartInstance = null;
+            let monthlyChartInstance = null;
+
+            const COLOR_PALETTE = ['#e11d48', '#2563eb', '#7c3aed', '#d97706', '#059669', '#0891b2', '#db2777', '#4f46e5', '#64748b'];
+
+            const DEFAULT_CATEGORIES = [
+                { name: 'Impostos', defaultNature: 'variavel', color: '#e11d48' },
+                { name: 'Folha de Pagamento', defaultNature: 'fixa', color: '#2563eb' },
+                { name: 'Provisão de Rescisão', defaultNature: 'fixa', color: '#7c3aed' },
+                { name: 'Fornecedores / Tintas', defaultNature: 'variavel', color: '#d97706' },
+                { name: 'Aluguel e Estrutura', defaultNature: 'fixa', color: '#4f46e5' },
+                { name: 'Energia, Água e Internet', defaultNature: 'fixa', color: '#0891b2' },
+                { name: 'Vendas / Faturamento', defaultNature: 'receita', color: '#10b981' },
+                { name: 'Outros', defaultNature: 'variavel', color: '#64748b' }
+            ];
+
+            const DEFAULT_EMPLOYEES = [
+                { id: 'emp-1', name: 'Carlos Eduardo Silva', role: 'Colorista / Atendimento', salary: 2850.00, doc: '123.456.789-00', admission: '2024-03-10' },
+                { id: 'emp-2', name: 'Mariana Souza Costa', role: 'Consultora de Vendas', salary: 3200.00, doc: '234.567.890-11', admission: '2023-08-15' },
+                { id: 'emp-3', name: 'Roberto Almeida', role: 'Estoquista / Entregador', salary: 2450.00, doc: '345.678.901-22', admission: '2025-01-05' }
+            ];
+
+            function getInitialSampleData() {
+                const today = new Date().toISOString().split('T')[0];
+                return [
+                    { id: '1', description: 'Faturamento Balcão e Obras', amount: 48500.00, type: 'receita', nature: 'receita', category: 'Vendas / Faturamento', date: today, payment: 'Pix' },
+                    { id: '2', description: 'Salário Base + Comissões', amount: 3200.00, type: 'despesa', nature: 'fixa', category: 'Folha de Pagamento', payrollSubtype: 'Salários', employeeId: 'emp-2', employeeName: 'Mariana Souza Costa', date: today, payment: 'Transferência / TED' },
+                    { id: '3', description: 'FGTS Mensal (8%)', amount: 256.00, type: 'despesa', nature: 'fixa', category: 'Folha de Pagamento', payrollSubtype: 'FGTS', employeeId: 'emp-2', employeeName: 'Mariana Souza Costa', date: today, payment: 'Boleto Bancário' },
+                    { id: '4', description: 'INSS Previdência Mensal', amount: 288.00, type: 'despesa', nature: 'fixa', category: 'Folha de Pagamento', payrollSubtype: 'INSS', employeeId: 'emp-2', employeeName: 'Mariana Souza Costa', date: today, payment: 'Boleto Bancário' },
+                    { id: '5', description: 'Reserva Mensal Futuros Encargos / Rescisão', amount: 1850.00, type: 'despesa', nature: 'fixa', category: 'Provisão de Rescisão', payrollSubtype: 'Rescisão', employeeId: 'emp-1', employeeName: 'Carlos Eduardo Silva', date: today, payment: 'Transferência / TED' },
+                    { id: '6', description: 'Guia DAS / Impostos Mensais', amount: 3420.00, type: 'despesa', nature: 'variavel', category: 'Impostos', date: today, payment: 'Pix' },
+                    { id: '7', description: 'Reposição Estoque Suvinil e Coral', amount: 14600.00, type: 'despesa', nature: 'variavel', category: 'Fornecedores / Tintas', date: today, payment: 'Boleto Bancário' }
+                ];
+            }
+
+            function renderIcons() {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            }
+
+            function safeSetText(id, text) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            }
+
+            function initApp() {
+                try {
+                    const storedCats = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+                    categories = storedCats ? JSON.parse(storedCats) : [...DEFAULT_CATEGORIES];
+
+                    const storedEmp = localStorage.getItem(EMPLOYEES_STORAGE_KEY);
+                    employees = storedEmp ? JSON.parse(storedEmp) : [...DEFAULT_EMPLOYEES];
+
+                    const storedTx = localStorage.getItem(STORAGE_KEY);
+                    transactions = storedTx ? JSON.parse(storedTx) : getInitialSampleData();
+                } catch (err) {
+                    categories = [...DEFAULT_CATEGORIES];
+                    employees = [...DEFAULT_EMPLOYEES];
+                    transactions = getInitialSampleData();
+                }
+
+                saveAll();
+
+                const form = document.getElementById('transaction-form');
+                if (form) form.addEventListener('submit', handleFormSubmit);
+
+                const today = new Date().toISOString().split('T')[0];
+                ['tx-date', 'folha-date', 'pdf-pay-date'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && !el.value) el.value = today;
+                });
+
+                const compEl = document.getElementById('pdf-competence');
+                if (compEl && !compEl.value) compEl.value = today.substring(0, 7);
+
+                populateCategoryDropdowns();
+                populateMonthFilter();
+                refreshAllViews();
+                renderIcons();
+            }
+
+            function saveAll() {
+                try {
+                    localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
+                    localStorage.setItem(EMPLOYEES_STORAGE_KEY, JSON.stringify(employees));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+                } catch (e) {}
+            }
+
+            window.navigateTo = function(pageName) {
+                document.querySelectorAll('.page-view').forEach(sec => sec.classList.add('hidden'));
+                const targetPage = document.getElementById(`page-${pageName}`);
+                if (targetPage) targetPage.classList.remove('hidden');
+
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                    btn.classList.add('text-slate-600');
+                });
+                const activeBtn = document.getElementById(`nav-${pageName}`);
+                if (activeBtn) {
+                    activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                    activeBtn.classList.remove('text-slate-600');
+                }
+
+                if (pageName === 'dashboard') updateDashboard();
+                if (pageName === 'extrato') renderExtratoTable();
+                if (pageName === 'categorias') renderCategoriasList();
+                if (pageName === 'folha') renderFolhaPage();
+                renderIcons();
+            };
+
+            function refreshAllViews() {
+                populateCategoryDropdowns();
+                populateMonthFilter();
+                updateDashboard();
+                renderExtratoTable();
+                renderCategoriasList();
+                renderEmployeesSection();
+                renderFolhaPage();
+            }
+
+            // =========================================================================
+            // GERENCIAMENTO DE FUNCIONÁRIOS & LEITOR DE CONTRACHEQUE PDF
+            // =========================================================================
+            function renderEmployeesSection() {
+                const listEl = document.getElementById('employees-list');
+                const selectPdf = document.getElementById('pdf-employee-select');
+                const selectManual = document.getElementById('folha-employee');
+                const selectFilter = document.getElementById('folha-filter-employee');
+
+                safeSetText('emp-count-badge', `${employees.length} cadastrado(s)`);
+
+                if (listEl) {
+                    if (employees.length === 0) {
+                        listEl.innerHTML = '<p class="p-4 text-center text-xs text-slate-400">Nenhum funcionário cadastrado.</p>';
+                    } else {
+                        listEl.innerHTML = employees.map((emp, idx) => {
+                            const empTotal = transactions
+                                .filter(t => t.employeeId === emp.id && t.type === 'despesa')
+                                .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+                            return `
+                                <div class="flex items-center justify-between px-3.5 py-2.5 hover:bg-slate-50">
+                                    <div>
+                                        <div class="text-xs font-bold text-slate-800">${escapeHTML(emp.name)}</div>
+                                        <div class="text-[11px] text-slate-500">${escapeHTML(emp.role)} • Base: <strong class="text-slate-700">${formatBRL(emp.salary)}</strong></div>
+                                        <div class="text-[10px] text-indigo-600 font-medium">Acumulado lançado: ${formatBRL(empTotal)}</div>
+                                    </div>
+                                    <button type="button" onclick="removeEmployee(${idx})" class="p-1.5 text-slate-400 hover:text-rose-600" title="Remover funcionário">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+
+                const empOptions = employees.map(e => `<option value="${e.id}">${escapeHTML(e.name)} (${escapeHTML(e.role)})</option>`).join('');
+                if (selectPdf) {
+                    selectPdf.innerHTML = employees.length
+                        ? empOptions
+                        : '<option value="">Cadastre um funcionário ao lado primeiro</option>';
+                }
+                if (selectManual) {
+                    selectManual.innerHTML = '<option value="">Geral / Equipe Loja</option>' + empOptions;
+                }
+                if (selectFilter) {
+                    const prev = selectFilter.value;
+                    selectFilter.innerHTML = '<option value="all">Todos os funcionários</option>' +
+                        employees.map(e => `<option value="${e.id}">${escapeHTML(e.name)}</option>`).join('');
+                    if (prev) selectFilter.value = prev;
+                }
+                renderIcons();
+            }
+
+            window.handleEmployeeSubmit = function(e) {
+                e.preventDefault();
+                const name = document.getElementById('emp-name').value.trim();
+                const role = document.getElementById('emp-role').value.trim();
+                const salary = parseFloat(document.getElementById('emp-salary').value) || 0;
+                const doc = document.getElementById('emp-doc').value.trim();
+                const admission = document.getElementById('emp-admission').value;
+
+                if (!name || !role || salary <= 0) {
+                    showToast('Informe nome, função e salário base do funcionário.', 'error');
+                    return;
+                }
+
+                const newEmp = {
+                    id: 'emp-' + Date.now(),
+                    name,
+                    role,
+                    salary,
+                    doc,
+                    admission
+                };
+                employees.push(newEmp);
+                saveAll();
+                document.getElementById('employee-form').reset();
+                refreshAllViews();
+                const selectPdf = document.getElementById('pdf-employee-select');
+                if (selectPdf) selectPdf.value = newEmp.id;
+                showToast(`Funcionário ${name} cadastrado!`);
+            };
+
+            window.removeEmployee = function(index) {
+                const emp = employees[index];
+                if (!emp) return;
+                showConfirmModal('Remover Funcionário', `Deseja remover "${emp.name}" do cadastro da loja?`, () => {
+                    employees.splice(index, 1);
+                    saveAll();
+                    refreshAllViews();
+                    showToast('Funcionário removido.');
+                });
+            };
+
+            window.toggleExtractedRawText = function() {
+                const box = document.getElementById('pdf-raw-text-box');
+                if (box) box.classList.toggle('hidden');
+            };
+
+            function parseBRLNumber(str) {
+                if (!str) return 0;
+                const cleaned = str.replace(/\./g, '').replace(',', '.');
+                const val = parseFloat(cleaned);
+                return isNaN(val) ? 0 : val;
+            }
+
+            function extractValueByKeywords(text, keywords) {
+                for (const kw of keywords) {
+                    const regex = new RegExp(kw + '[^\\d\\n]{0,45}(\\d{1,3}(?:\\.\\d{3})*,\\d{2})', 'i');
+                    const match = text.match(regex);
+                    if (match && match[1]) {
+                        return parseBRLNumber(match[1]);
+                    }
+                }
+                return 0;
+            }
+
+            window.handlePayslipPDFUpload = async function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                if (!window.pdfjsLib) {
+                    showToast('Biblioteca de leitura PDF ainda carregando. Tente novamente em instantes.', 'error');
+                    return;
+                }
+
+                safeSetText('pdf-file-label', `Lendo arquivo: ${file.name}...`);
+
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    let fullText = '';
+
+                    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const content = await page.getTextContent();
+                        const strings = content.items.map(item => item.str);
+                        fullText += strings.join(' ') + '\n';
+                    }
+
+                    const rawTextarea = document.getElementById('pdf-raw-text');
+                    if (rawTextarea) rawTextarea.value = fullText.trim();
+
+                    // Tenta identificar automaticamente o funcionário cadastrado pelo nome no texto do PDF
+                    const lowerText = fullText.toLowerCase();
+                    const matchedEmp = employees.find(emp => {
+                        const parts = emp.name.toLowerCase().split(' ').filter(p => p.length > 2);
+                        return parts.length >= 2 && lowerText.includes(parts[0]) && lowerText.includes(parts[parts.length - 1]);
+                    });
+                    if (matchedEmp) {
+                        const sel = document.getElementById('pdf-employee-select');
+                        if (sel) sel.value = matchedEmp.id;
+                    }
+
+                    // Extração inteligente das rubricas do contracheque
+                    const salarioVal = extractValueByKeywords(fullText, ['sal[aá]rio\\s*base', 'sal[aá]rio\\s*contratual', 'vencimentos', 'total\\s*de\\s*vencimentos', 'sal[aá]rio']);
+                    const extrasVal = extractValueByKeywords(fullText, ['comiss[aã]o', 'comiss[oõ]es', 'hora\\s*extra', 'horas\\s*extras', 'dsr', 'pr[eê]mio']);
+                    const fgtsVal = extractValueByKeywords(fullText, ['fgts\\s*do\\s*m[eê]s', 'valor\\s*fgts', 'dep[oó]sito\\s*fgts', 'fgts']);
+                    const inssVal = extractValueByKeywords(fullText, ['inss\\s*folha', 'desconto\\s*inss', 'contribui[cç][aã]o\\s*previdenci[aá]ria', 'inss']);
+                    const rescisaoVal = extractValueByKeywords(fullText, ['rescis[aã]o', 'aviso\\s*pr[eé]vio', 'multa\\s*fgts', 'f[eé]rias\\s*proporcionais', '13[ºo]\\s*proporcional']);
+
+                    document.getElementById('val-pdf-salario').value = salarioVal > 0 ? salarioVal.toFixed(2) : '';
+                    document.getElementById('val-pdf-extras').value = extrasVal > 0 ? extrasVal.toFixed(2) : '';
+                    document.getElementById('val-pdf-fgts').value = fgtsVal > 0 ? fgtsVal.toFixed(2) : '';
+                    document.getElementById('val-pdf-inss').value = inssVal > 0 ? inssVal.toFixed(2) : '';
+                    document.getElementById('val-pdf-rescisao').value = rescisaoVal > 0 ? rescisaoVal.toFixed(2) : '';
+
+                    document.getElementById('chk-pdf-salario').checked = salarioVal > 0;
+                    document.getElementById('chk-pdf-extras').checked = extrasVal > 0;
+                    document.getElementById('chk-pdf-fgts').checked = fgtsVal > 0;
+                    document.getElementById('chk-pdf-inss').checked = inssVal > 0;
+                    document.getElementById('chk-pdf-rescisao').checked = rescisaoVal > 0;
+
+                    safeSetText('pdf-file-label', `PDF lido com sucesso: ${file.name}`);
+                    showToast('Dados extraídos do PDF! Confira os valores marcados e clique em Adicionar.');
+                } catch (err) {
+                    safeSetText('pdf-file-label', 'Erro ao ler PDF. Tente outro arquivo.');
+                    showToast('Não foi possível extrair texto deste PDF.', 'error');
+                }
+            };
+
+            window.confirmPayslipImport = function(e) {
+                e.preventDefault();
+                const empId = document.getElementById('pdf-employee-select').value;
+                const emp = employees.find(item => item.id === empId);
+                if (!emp) {
+                    showToast('Selecione ou cadastre um funcionário primeiro.', 'error');
+                    return;
+                }
+
+                const competence = document.getElementById('pdf-competence').value;
+                const payDate = document.getElementById('pdf-pay-date').value;
+                const compLabel = competence ? competence.split('-').reverse().join('/') : '';
+
+                const itemsToAdd = [
+                    {
+                        checked: document.getElementById('chk-pdf-salario').checked,
+                        amount: parseFloat(document.getElementById('val-pdf-salario').value) || 0,
+                        subtype: 'Salários',
+                        nature: 'fixa',
+                        category: 'Folha de Pagamento',
+                        label: `Salário Base (${compLabel})`
+                    },
+                    {
+                        checked: document.getElementById('chk-pdf-extras').checked,
+                        amount: parseFloat(document.getElementById('val-pdf-extras').value) || 0,
+                        subtype: 'Salários',
+                        nature: 'variavel',
+                        category: 'Folha de Pagamento',
+                        label: `Comissões / Extras (${compLabel})`
+                    },
+                    {
+                        checked: document.getElementById('chk-pdf-fgts').checked,
+                        amount: parseFloat(document.getElementById('val-pdf-fgts').value) || 0,
+                        subtype: 'FGTS',
+                        nature: 'fixa',
+                        category: 'Folha de Pagamento',
+                        label: `FGTS Contracheque (${compLabel})`
+                    },
+                    {
+                        checked: document.getElementById('chk-pdf-inss').checked,
+                        amount: parseFloat(document.getElementById('val-pdf-inss').value) || 0,
+                        subtype: 'INSS',
+                        nature: 'fixa',
+                        category: 'Folha de Pagamento',
+                        label: `INSS Contracheque (${compLabel})`
+                    },
+                    {
+                        checked: document.getElementById('chk-pdf-rescisao').checked,
+                        amount: parseFloat(document.getElementById('val-pdf-rescisao').value) || 0,
+                        subtype: 'Rescisão',
+                        nature: 'fixa',
+                        category: 'Provisão de Rescisão',
+                        label: `Verbas Rescisórias / Provisão (${compLabel})`
+                    }
+                ].filter(item => item.checked && item.amount > 0);
+
+                if (itemsToAdd.length === 0) {
+                    showToast('Marque pelo menos uma verba com valor maior que zero.', 'error');
+                    return;
+                }
+
+                itemsToAdd.forEach((item, index) => {
+                    transactions.unshift({
+                        id: `${Date.now()}_${index}`,
+                        description: `${item.label} - ${emp.name}`,
+                        amount: item.amount,
+                        type: 'despesa',
+                        nature: item.nature,
+                        category: item.category,
+                        payrollSubtype: item.subtype,
+                        employeeId: emp.id,
+                        employeeName: emp.name,
+                        date: payDate,
+                        payment: 'Transferência / TED'
+                    });
+                });
+
+                saveAll();
+                refreshAllViews();
+                showToast(`${itemsToAdd.length} verba(s) do contracheque de ${emp.name} adicionadas!`);
+            };
+
+            function classifyPayrollItem(tx) {
+                if (tx.type !== 'despesa') return null;
+                if (tx.payrollSubtype) return tx.payrollSubtype;
+                const text = `${tx.category || ''} ${tx.description || ''}`.toLowerCase();
+                if (text.includes('rescis')) return 'Rescisão';
+                if (text.includes('fgts')) return 'FGTS';
+                if (text.includes('inss') || text.includes('previd')) return 'INSS';
+                if (text.includes('folha') || text.includes('salár') || text.includes('salar') || text.includes('comiss')) return 'Salários';
+                return null;
+            }
+
+            window.renderFolhaPage = function() {
+                let totalSalarios = 0, totalFgts = 0, totalInss = 0, totalRescisao = 0;
+                const payrollList = [];
+
+                transactions.forEach(tx => {
+                    const subtype = classifyPayrollItem(tx);
+                    if (!subtype) return;
+                    const amt = Number(tx.amount) || 0;
+                    if (subtype === 'Salários') totalSalarios += amt;
+                    else if (subtype === 'FGTS') totalFgts += amt;
+                    else if (subtype === 'INSS') totalInss += amt;
+                    else if (subtype === 'Rescisão') totalRescisao += amt;
+                    payrollList.push({ ...tx, detectedSubtype: subtype });
+                });
+
+                const grandTotal = totalSalarios + totalFgts + totalInss + totalRescisao;
+
+                safeSetText('folha-card-salarios', formatBRL(totalSalarios));
+                safeSetText('folha-card-fgts', formatBRL(totalFgts));
+                safeSetText('folha-card-inss', formatBRL(totalInss));
+                safeSetText('folha-card-rescisao', formatBRL(totalRescisao));
+                safeSetText('folha-total-label', `Total acumulado com pessoal e encargos: ${formatBRL(grandTotal)}`);
+
+                const tbody = document.getElementById('folha-tbody');
+                const empty = document.getElementById('folha-empty-state');
+                const filterEl = document.getElementById('folha-filter-subtype');
+                const filterEmpEl = document.getElementById('folha-filter-employee');
+                if (!tbody || !empty) return;
+
+                const filterVal = filterEl ? filterEl.value : 'all';
+                const filterEmpVal = filterEmpEl ? filterEmpEl.value : 'all';
+
+                const filtered = payrollList
+                    .filter(item => (filterVal === 'all' || item.detectedSubtype === filterVal) &&
+                                    (filterEmpVal === 'all' || item.employeeId === filterEmpVal))
+                    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                const badgeStyles = {
+                    'Salários': 'bg-blue-50 text-blue-700',
+                    'FGTS': 'bg-cyan-50 text-cyan-700',
+                    'INSS': 'bg-indigo-50 text-indigo-700',
+                    'Rescisão': 'bg-purple-50 text-purple-700'
+                };
+
+                tbody.innerHTML = filtered.map(item => {
+                    const style = badgeStyles[item.detectedSubtype] || 'bg-slate-100 text-slate-700';
+                    const empLabel = item.employeeName || (employees.find(e => e.id === item.employeeId)?.name) || 'Geral / Loja';
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-4 text-xs text-slate-500">${formatDateBR(item.date)}</td>
+                            <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHTML(empLabel)}</td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${style}">${escapeHTML(item.detectedSubtype)}</span>
+                            </td>
+                            <td class="py-3 px-4 font-medium text-slate-800">${escapeHTML(item.description || '')}</td>
+                            <td class="py-3 px-4 text-right font-semibold text-rose-600">- ${formatBRL(item.amount)}</td>
+                            <td class="py-3 px-4 text-center">
+                                <button type="button" onclick="deleteTransaction('${item.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="Excluir">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                renderIcons();
+            };
+
+            window.handleFolhaSubmit = function(e) {
+                e.preventDefault();
+                const empId = document.getElementById('folha-employee').value;
+                const emp = employees.find(item => item.id === empId);
+                const subtype = document.getElementById('folha-subtype').value;
+                const desc = document.getElementById('folha-desc').value.trim();
+                const amount = parseFloat(document.getElementById('folha-amount').value);
+                const date = document.getElementById('folha-date').value;
+                const nature = document.getElementById('folha-nature').value;
+                const payment = document.getElementById('folha-payment').value;
+
+                if (!desc || isNaN(amount) || amount <= 0 || !date) {
+                    showToast('Preencha todos os campos corretamente.', 'error');
+                    return;
+                }
+
+                const mappedCategory = subtype === 'Rescisão' ? 'Provisão de Rescisão' : 'Folha de Pagamento';
+                const baseDesc = desc.toLowerCase().includes(subtype.toLowerCase()) ? desc : `${subtype} - ${desc}`;
+                const formattedDesc = emp ? `${baseDesc} (${emp.name})` : baseDesc;
+
+                transactions.unshift({
+                    id: Date.now().toString(),
+                    description: formattedDesc,
+                    amount,
+                    type: 'despesa',
+                    nature,
+                    category: mappedCategory,
+                    payrollSubtype: subtype,
+                    employeeId: emp ? emp.id : '',
+                    employeeName: emp ? emp.name : 'Geral / Loja',
+                    date,
+                    payment
+                });
+
+                saveAll();
+                document.getElementById('folha-form').reset();
+                document.getElementById('folha-date').value = new Date().toISOString().split('T')[0];
+                refreshAllViews();
+                showToast(`Lançamento de ${subtype} registrado!`);
+            };
+
+            function updateDashboard() {
+                let income = 0, totalExp = 0, fixedExp = 0, varExp = 0, taxes = 0, payroll = 0, severance = 0;
+
+                transactions.forEach(tx => {
+                    const amt = Number(tx.amount) || 0;
+                    if (tx.type === 'receita') {
+                        income += amt;
+                    } else {
+                        totalExp += amt;
+                        if (tx.nature === 'fixa') fixedExp += amt;
+                        else varExp += amt;
+
+                        const cat = (tx.category || '').toLowerCase();
+                        if (cat.includes('imposto')) taxes += amt;
+                        if (cat.includes('folha')) payroll += amt;
+                        if (cat.includes('rescis')) severance += amt;
+                    }
+                });
+
+                const balance = income - totalExp;
+                const fixedPct = totalExp > 0 ? ((fixedExp / totalExp) * 100).toFixed(1).replace('.', ',') : '0';
+                const varPct = totalExp > 0 ? ((varExp / totalExp) * 100).toFixed(1).replace('.', ',') : '0';
+
+                safeSetText('card-income', formatBRL(income));
+                safeSetText('card-fixed-expense', formatBRL(fixedExp));
+                safeSetText('card-fixed-pct', `${fixedPct}% do total de despesas`);
+                safeSetText('card-variable-expense', formatBRL(varExp));
+                safeSetText('card-variable-pct', `${varPct}% do total de despesas`);
+                safeSetText('card-balance', formatBRL(balance));
+                safeSetText('card-total-expense-sub', `Total despesas: ${formatBRL(totalExp)}`);
+
+                safeSetText('card-taxes', formatBRL(taxes));
+                safeSetText('card-payroll', formatBRL(payroll));
+                safeSetText('card-severance', formatBRL(severance));
+
+                renderDashboardCharts();
+            }
+
+            function renderDashboardCharts() {
+                if (typeof Chart === 'undefined') return;
+
+                const catCanvas = document.getElementById('categoryChart');
+                const emptyMsg = document.getElementById('empty-category-chart');
+                if (catCanvas && emptyMsg) {
+                    const expMap = {};
+                    transactions.filter(t => t.type === 'despesa').forEach(t => {
+                        expMap[t.category] = (expMap[t.category] || 0) + (Number(t.amount) || 0);
+                    });
+
+                    const labels = Object.keys(expMap);
+                    const data = Object.values(expMap);
+                    const colors = labels.map(name => (categories.find(c => c.name === name)?.color || '#64748b'));
+
+                    if (categoryChartInstance) {
+                        categoryChartInstance.destroy();
+                        categoryChartInstance = null;
+                    }
+                    if (labels.length === 0) {
+                        emptyMsg.classList.remove('hidden');
+                    } else {
+                        emptyMsg.classList.add('hidden');
+                        categoryChartInstance = new Chart(catCanvas.getContext('2d'), {
+                            type: 'doughnut',
+                            data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+                            options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
+                        });
+                    }
+                }
+
+                const monthCanvas = document.getElementById('monthlyChart');
+                if (monthCanvas) {
+                    const monthMap = {};
+                    transactions.forEach(t => {
+                        const ym = (t.date || '').substring(0, 7);
+                        if (!ym) return;
+                        if (!monthMap[ym]) monthMap[ym] = { receita: 0, despesa: 0 };
+                        monthMap[ym][t.type] += (Number(t.amount) || 0);
+                    });
+
+                    const mKeys = Object.keys(monthMap).sort().slice(-6);
+                    if (monthlyChartInstance) {
+                        monthlyChartInstance.destroy();
+                        monthlyChartInstance = null;
+                    }
+                    monthlyChartInstance = new Chart(monthCanvas.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: mKeys.map(m => m.split('-').reverse().join('/')),
+                            datasets: [
+                                { label: 'Receitas', data: mKeys.map(m => monthMap[m].receita), backgroundColor: '#10b981', borderRadius: 6 },
+                                { label: 'Despesas', data: mKeys.map(m => monthMap[m].despesa), backgroundColor: '#f43f5e', borderRadius: 6 }
+                            ]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false }
+                    });
+                }
+            }
+
+            function handleFormSubmit(e) {
+                e.preventDefault();
+                const id = document.getElementById('tx-id').value;
+                const typeRadio = document.querySelector('input[name="tx-type"]:checked');
+                const type = typeRadio ? typeRadio.value : 'despesa';
+                const natureRadio = document.querySelector('input[name="tx-nature"]:checked');
+                const nature = type === 'receita' ? 'receita' : (natureRadio ? natureRadio.value : 'fixa');
+                const description = document.getElementById('tx-desc').value.trim();
+                const amount = parseFloat(document.getElementById('tx-amount').value);
+                const date = document.getElementById('tx-date').value;
+                const category = document.getElementById('tx-category').value;
+                const payment = document.getElementById('tx-payment').value;
+
+                if (!description || isNaN(amount) || amount <= 0 || !date) {
+                    showToast('Preencha todos os campos corretamente.', 'error');
+                    return;
+                }
+
+                if (id) {
+                    const idx = transactions.findIndex(t => t.id === id);
+                    if (idx !== -1) transactions[idx] = { id, description, amount, type, nature, category, date, payment };
+                    showToast('Lançamento atualizado com sucesso!');
+                } else {
+                    transactions.unshift({ id: Date.now().toString(), description, amount, type, nature, category, date, payment });
+                    showToast('Lançamento salvo com sucesso!');
+                }
+
+                saveAll();
+                resetForm();
+                refreshAllViews();
+                window.navigateTo('dashboard');
+            }
+
+            window.startEditTransaction = function(id) {
+                const tx = transactions.find(t => t.id === id);
+                if (!tx) return;
+
+                document.getElementById('tx-id').value = tx.id;
+                const typeEl = document.querySelector(`input[name="tx-type"][value="${tx.type}"]`);
+                if (typeEl) typeEl.checked = true;
+                window.handleTypeChange();
+
+                if (tx.type === 'despesa' && tx.nature) {
+                    const r = document.querySelector(`input[name="tx-nature"][value="${tx.nature}"]`);
+                    if (r) r.checked = true;
+                }
+
+                document.getElementById('tx-desc').value = tx.description;
+                document.getElementById('tx-amount').value = tx.amount;
+                document.getElementById('tx-date').value = tx.date;
+                document.getElementById('tx-category').value = tx.category;
+                document.getElementById('tx-payment').value = tx.payment;
+
+                safeSetText('form-title', 'Editando Lançamento');
+                safeSetText('submit-btn-text', 'Atualizar Lançamento');
+                document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+                window.navigateTo('novo');
+            };
+
+            window.cancelEdit = function() {
+                resetForm();
+                window.navigateTo('extrato');
+            };
+
+            function resetForm() {
+                const form = document.getElementById('transaction-form');
+                if (form) form.reset();
+                document.getElementById('tx-id').value = '';
+                document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+                safeSetText('form-title', 'Novo Lançamento Financeiro');
+                safeSetText('submit-btn-text', 'Salvar Lançamento');
+                document.getElementById('cancel-edit-btn').classList.add('hidden');
+                window.handleTypeChange();
+            }
+
+            window.handleTypeChange = function() {
+                const typeRadio = document.querySelector('input[name="tx-type"]:checked');
+                const type = typeRadio ? typeRadio.value : 'despesa';
+                const natureWrapper = document.getElementById('nature-selector-wrapper');
+                if (!natureWrapper) return;
+                if (type === 'receita') {
+                    natureWrapper.classList.add('opacity-40', 'pointer-events-none');
+                } else {
+                    natureWrapper.classList.remove('opacity-40', 'pointer-events-none');
+                    window.handleCategorySelectionChange();
+                }
+            };
+
+            window.handleCategorySelectionChange = function() {
+                const catSelect = document.getElementById('tx-category');
+                if (!catSelect) return;
+                const selectedName = catSelect.value;
+                const cat = categories.find(c => c.name === selectedName);
+                if (cat && (cat.defaultNature === 'fixa' || cat.defaultNature === 'variavel')) {
+                    const radio = document.querySelector(`input[name="tx-nature"][value="${cat.defaultNature}"]`);
+                    if (radio) radio.checked = true;
+                }
+            };
+
+            function populateCategoryDropdowns() {
+                const formSelect = document.getElementById('tx-category');
+                const filterSelect = document.getElementById('filter-category');
+
+                if (formSelect) {
+                    formSelect.innerHTML = categories.map(c => `<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`).join('');
+                }
+                if (filterSelect) {
+                    filterSelect.innerHTML = '<option value="all">Todas as categorias</option>' +
+                        categories.map(c => `<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`).join('');
+                }
+                window.handleCategorySelectionChange();
+            }
+
+            function populateMonthFilter() {
+                const monthSelect = document.getElementById('filter-month');
+                if (!monthSelect) return;
+                const months = [...new Set(transactions.map(t => (t.date || '').substring(0, 7)).filter(Boolean))].sort().reverse();
+                monthSelect.innerHTML = '<option value="all">Todos os meses</option>' +
+                    months.map(m => `<option value="${m}">${m.split('-').reverse().join('/')}</option>`).join('');
+            }
+
+            window.renderExtratoTable = function() {
+                const searchEl = document.getElementById('filter-search');
+                const monthEl = document.getElementById('filter-month');
+                const typeEl = document.getElementById('filter-type');
+                const catEl = document.getElementById('filter-category');
+                const tbody = document.getElementById('transactions-tbody');
+                const empty = document.getElementById('empty-state');
+                if (!tbody || !empty) return;
+
+                const search = (searchEl ? searchEl.value : '').toLowerCase().trim();
+                const month = monthEl ? monthEl.value : 'all';
+                const type = typeEl ? typeEl.value : 'all';
+                const category = catEl ? catEl.value : 'all';
+
+                const filtered = transactions.filter(tx => {
+                    const matchSearch = (tx.description || '').toLowerCase().includes(search) || (tx.category || '').toLowerCase().includes(search);
+                    const matchMonth = month === 'all' || (tx.date || '').startsWith(month);
+                    let matchType = true;
+                    if (type === 'receita' || type === 'despesa') matchType = tx.type === type;
+                    else if (type === 'fixa' || type === 'variavel') matchType = tx.type === 'despesa' && tx.nature === type;
+                    const matchCategory = category === 'all' || tx.category === category;
+                    return matchSearch && matchMonth && matchType && matchCategory;
+                }).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                safeSetText('tx-count-label', `Mostrando ${filtered.length} lançamento(s)`);
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                tbody.innerHTML = filtered.map(tx => {
+                    const isInc = tx.type === 'receita';
+                    const natureBadge = isInc
+                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Receita</span>'
+                        : (tx.nature === 'fixa'
+                            ? '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700">Fixa</span>'
+                            : '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700">Variável</span>');
+
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3.5 px-5 text-xs text-slate-500">${formatDateBR(tx.date)}</td>
+                            <td class="py-3.5 px-5 font-medium text-slate-800">${escapeHTML(tx.description || '')}</td>
+                            <td class="py-3.5 px-5 text-xs font-medium text-slate-600">${escapeHTML(tx.category || '')}</td>
+                            <td class="py-3.5 px-5">${natureBadge}</td>
+                            <td class="py-3.5 px-5 text-xs text-slate-500">${escapeHTML(tx.payment || '')}</td>
+                            <td class="py-3.5 px-5 text-right font-semibold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                                ${isInc ? '+' : '-'} ${formatBRL(tx.amount)}
+                            </td>
+                            <td class="py-3.5 px-5 text-center">
+                                <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 text-slate-400 hover:text-amber-600" title="Editar">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 text-slate-400 hover:text-rose-600" title="Excluir">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                renderIcons();
+            };
+
+            window.clearFilters = function() {
+                document.getElementById('filter-search').value = '';
+                document.getElementById('filter-month').value = 'all';
+                document.getElementById('filter-type').value = 'all';
+                document.getElementById('filter-category').value = 'all';
+                window.renderExtratoTable();
+            };
+
+            window.deleteTransaction = function(id) {
+                const tx = transactions.find(t => t.id === id);
+                if (!tx) return;
+                showConfirmModal('Excluir Lançamento', `Deseja apagar "${tx.description}"?`, () => {
+                    transactions = transactions.filter(t => t.id !== id);
+                    saveAll();
+                    refreshAllViews();
+                    showToast('Lançamento excluído.');
+                });
+            };
+
+            function renderCategoriasList() {
+                const list = document.getElementById('categories-list');
+                if (!list) return;
+                list.innerHTML = categories.map((cat, idx) => {
+                    const badge = cat.defaultNature === 'fixa'
+                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700">Fixa</span>'
+                        : (cat.defaultNature === 'variavel'
+                            ? '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700">Variável</span>'
+                            : '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">Receita</span>');
+
+                    return `
+                        <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full" style="background-color: ${cat.color}"></span>
+                                <span class="text-sm font-medium text-slate-800">${escapeHTML(cat.name)}</span>
+                                ${badge}
+                            </div>
+                            <button type="button" onclick="removeCategory(${idx})" class="text-slate-400 hover:text-rose-600 p-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+                renderIcons();
+            }
+
+            window.addCategory = function(e) {
+                e.preventDefault();
+                const nameInput = document.getElementById('new-cat-name');
+                const natureInput = document.getElementById('new-cat-nature');
+                const name = nameInput.value.trim();
+
+                if (!name) return;
+                if (categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                    showToast('Essa categoria já existe.', 'error');
+                    return;
+                }
+
+                categories.push({
+                    name,
+                    defaultNature: natureInput.value,
+                    color: COLOR_PALETTE[categories.length % COLOR_PALETTE.length]
+                });
+
+                saveAll();
+                refreshAllViews();
+                nameInput.value = '';
+                showToast(`Categoria "${name}" criada!`);
+            };
+
+            window.removeCategory = function(index) {
+                if (categories.length <= 1) return showToast('Mantenha pelo menos uma categoria.', 'error');
+                categories.splice(index, 1);
+                saveAll();
+                refreshAllViews();
+                showToast('Categoria removida.');
+            };
+
+            window.exportCSV = function() {
+                const headers = ['Data', 'Descricao', 'Tipo', 'Natureza', 'Categoria', 'Pagamento', 'Valor'];
+                const rows = transactions.map(t => [t.date, `"${t.description}"`, t.type, t.nature, `"${t.category}"`, `"${t.payment}"`, (Number(t.amount) || 0).toFixed(2)]);
+                const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                link.download = `sp_tintas_despesas_${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                showToast('Planilha CSV exportada!');
+            };
+
+            window.importCSV = function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+                    if (!lines.length) return;
+                    const sep = lines[0].includes(';') ? ';' : ',';
+                    const imported = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+                        if (cols.length >= 7) {
+                            imported.push({
+                                id: `${Date.now()}_${i}`,
+                                date: cols[0],
+                                description: cols[1],
+                                type: cols[2],
+                                nature: cols[3],
+                                category: cols[4],
+                                payment: cols[5],
+                                amount: parseFloat(cols[6].replace(',', '.')) || 0
+                            });
+                        }
+                    }
+                    if (imported.length > 0) {
+                        transactions = imported;
+                        saveAll();
+                        refreshAllViews();
+                        showToast(`${imported.length} registros importados!`);
+                    }
+                };
+                reader.readAsText(file, 'UTF-8');
+            };
+
+            window.requestResetData = function() {
+                showConfirmModal('Apagar Tudo', 'Deseja limpar todos os lançamentos salvos?', () => {
+                    transactions = [];
+                    saveAll();
+                    refreshAllViews();
+                    showToast('Todos os lançamentos foram apagados.');
+                });
+            };
+
+            const formatBRL = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v) || 0);
+            const formatDateBR = (d) => d ? d.split('-').reverse().join('/') : '-';
+            const escapeHTML = (s) => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+
+            function showToast(msg, type = 'success') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const el = document.createElement('div');
+                el.className = `${type === 'success' ? 'bg-slate-900' : 'bg-rose-600'} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold`;
+                el.textContent = msg;
+                container.appendChild(el);
+                setTimeout(() => el.remove(), 3000);
+            }
+
+            function showConfirmModal(title, message, onConfirm) {
+                const modal = document.getElementById('confirm-modal');
+                if (!modal) return;
+                safeSetText('confirm-title', title);
+                safeSetText('confirm-message', message);
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('confirm-cancel-btn').onclick = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                };
+                document.getElementById('confirm-ok-btn').onclick = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    onConfirm();
+                };
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>

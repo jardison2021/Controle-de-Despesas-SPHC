@@ -1,0 +1,78 @@
+/* =========================================================================
+ESTILOS PERSONALIZADOS - SÃO PAULO TINTAS HOME CENTER (style.css)
+Arquivo complementar ao Tailwind CSS para animações, barras de rolagem
+e efeitos visuais dos cartões.
+========================================================================= */
+
+:root {
+--brand-primary: #4f46e5;
+--brand-primary-hover: #4338ca;
+--bg-surface: #f8fafc;
+}
+
+body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+background-color: var(--bg-surface);
+}
+
+/* Transição suave ao alternar entre páginas ou abas */
+.page-view {
+animation: fadeInPage 0.25s ease-out;
+}
+
+@keyframes fadeInPage {
+from {
+opacity: 0;
+transform: translateY(6px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+
+/* Efeito sutil de elevação nos cartões indicadores do Dashboard */
+.kpi-card {
+transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+transform: translateY(-2px);
+box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+}
+
+/* Personalização da barra de rolagem (listas e tabelas) */
+::-webkit-scrollbar {
+width: 6px;
+height: 6px;
+}
+
+::-webkit-scrollbar-track {
+background: #f1f5f9;
+border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+background: #cbd5e1;
+border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+background: #94a3b8;
+}
+
+/* Animação para as notificações flutuantes (Toasts) */
+#toast-container > div {
+animation: slideInToast 0.25s ease-out;
+}
+
+@keyframes slideInToast {
+from {
+opacity: 0;
+transform: translateX(16px);
+}
+to {
+opacity: 1;
+transform: translateX(0);
+}
+}
